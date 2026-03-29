@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Planning Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(241, 245, 255, 0.95) 0%, rgba(235, 240, 255, 0.95) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.05), 0 2px 4px -2px rgba(99, 102, 241, 0.05);
+        }
+        .dark .glass-panel {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .countdown-card {
+            transition: transform 0.2s;
+        }
+        .countdown-card:hover {
+            transform: translateY(-2px);
+        }
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .vault-locked {
+            filter: blur(5px);
+            pointer-events: none;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .note-card {
+            transition: all 0.2s;
+        }
+        .note-card:hover {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-slate-900 text-gray-800 dark:text-gray-200 transition-colors duration-200">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full bg-white dark:bg-slate-800 shadow-sm z-50 border-b border-gray-200 dark:border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i data-lucide="target" class="w-8 h-8 text-indigo-600 mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight">LifePlan</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-1">
+                    <button onclick="showSection('dashboard')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition" data-section="dashboard">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 inline mr-1"></i>Dashboard
+                    </button>
+                    <button onclick="showSection('countdown')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition" data-section="countdown">
+                        <i data-lucide="timer" class="w-4 h-4 inline mr-1"></i>Countdowns
+                    </button>
+                    <button onclick="showSection('notebook')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition" data-section="notebook">
+                        <i data-lucide="book-open" class="w-4 h-4 inline mr-1"></i>Notebook
+                    </button>
+                    <button onclick="showSection('finance')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition" data-section="finance">
+                        <i data-lucide="wallet" class="w-4 h-4 inline mr-1"></i>Finance
+                    </button>
+                    <button onclick="showSection('goals')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition" data-section="goals">
+                        <i data-lucide="trophy" class="w-4 h-4 inline mr-1"></i>Goals
+                    </button>
+                    <button onclick="showSection('ideas')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition" data-section="ideas">
+                        <i data-lucide="lightbulb" class="w-4 h-4 inline mr-1"></i>Ideas
+                    </button>
+                    <button onclick="showSection('vault')" class="nav-btn px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-100 dark:hover:bg-slate-700 transition text-red-600 dark:text-red-400" data-section="vault">
+                        <i data-lucide="shield" class="w-4 h-4 inline mr-1"></i>Vault
+                    </button>
+                    <button onclick="toggleDarkMode()" class="ml-2 p-2 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700">
+                        <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                    </button>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button onclick="toggleMobileMenu()" class="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-slate-700">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white dark:bg-slate-800 border-t border-gray-200 dark:border-slate-700">
+            <div class="px-2 pt-2 pb-3 space-y-1">
+                <button onclick="showSection('dashboard')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-slate-700">Dashboard</button>
+                <button onclick="showSection('countdown')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-slate-700">Countdowns</button>
+                <button onclick="showSection('notebook')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-slate-700">Notebook</button>
+                <button onclick="showSection('finance')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-slate-700">Finance</button>
+                <button onclick="showSection('goals')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-slate-700">Goals</button>
+                <button onclick="showSection('ideas')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium hover:bg-gray-100 dark:hover:bg-slate-700">Ideas</button>
+                <button onclick="showSection('vault')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-slate-700">Secret Vault</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-20 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section-content fade-in">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold mb-2">Welcome back! 👋</h1>
+                <p class="text-gray-600 dark:text-gray-400">Here's your life overview at a glance.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="glass-panel rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-indigo-100 dark:bg-indigo-900 rounded-lg">
+                            <i data-lucide="timer" class="w-6 h-6 text-indigo-600 dark:text-indigo-400"></i>
+                        </div>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">Active</span>
+                    </div>
+                    <h3 class="text-2xl font-bold" id="dash-countdown-count">0</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Countdowns</p>
+                </div>
+
+                <div class="glass-panel rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
+                            <i data-lucide="piggy-bank" class="w-6 h-6 text-green-600 dark:text-green-400"></i>
+                        </div>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">Total</span>
+                    </div>
+                    <h3 class="text-2xl font-bold" id="dash-savings-total">$0</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Saved</p>
+                </div>
+
+                <div class="glass-panel rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-amber-100 dark:bg-amber-900 rounded-lg">
+                            <i data-lucide="trophy" class="w-6 h-6 text-amber-600 dark:text-amber-400"></i>
+                        </div>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">In Progress</span>
+                    </div>
+                    <h3 class="text-2xl font-bold" id="dash-goals-count">0</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Active Goals</p>
+                </div>
+
+                <div class="glass-panel rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="p-3 bg-purple-100 dark:bg-purple-900 rounded-lg">
+                            <i data-lucide="lightbulb" class="w-6 h-6 text-purple-600 dark:text-purple-400"></i>
+                        </div>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">Captured</span>
+                    </div>
+                    <h3 class="text-2xl font-bold" id="dash-ideas-count">0</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">Ideas</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="glass-panel rounded-xl p-6 shadow-sm">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i data-lucide="calendar" class="w-5 h-5 mr-2"></i>
+                        Upcoming Events
+                    </h3>
+                    <div id="dash-upcoming-list" class="space-y-3">
+                        <p class="text-gray-500 text-sm italic">No upcoming events</p>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-xl p-6 shadow-sm">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i data-lucide="trending-up" class="w-5 h-5 mr-2"></i>
+                        Financial Overview
+                    </h3>
+                    <canvas id="dash-chart" height="200"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Countdown Section -->
+        <section id="countdown" class="section-content hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Personal Countdowns</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Track important dates and milestones</p>
+                </div>
+                <button onclick="openCountdownModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    Add Countdown
+                </button>
+            </div>
+
+            <div id="countdown-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Countdown cards injected here -->
+            </div>
+        </section>
+
+        <!-- Notebook Section -->
+        <section id="notebook" class="section-content hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Personal Notebook</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Your thoughts, plans, and memories</p>
+                </div>
+                <button onclick="openNoteModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    New Note
+                </button>
+            </div>
+
+            <div class="mb-4">
+                <input type="text" id="note-search" placeholder="Search notes..." onkeyup="searchNotes()" 
+                    class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+
+            <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Notes injected here -->
+            </div>
+        </section>
+
+        <!-- Finance Section -->
+        <section id="finance" class="section-content hidden fade-in">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold">Financial Planning</h2>
+                <p class="text-gray-600 dark:text-gray-400">Budget tracking, calculators, and savings goals</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="flex space-x-1 bg-gray-200 dark:bg-slate-800 p-1 rounded-lg mb-6 w-fit">
+                <button onclick="showFinanceTab('budget')" id="tab-budget" class="px-4 py-2 rounded-md text-sm font-medium bg-white dark:bg-slate-700 shadow-sm transition">Budget</button>
+                <button onclick="showFinanceTab('savings')" id="tab-savings" class="px-4 py-2 rounded-md text-sm font-medium hover:bg-white/50 dark:hover:bg-slate-700/50 transition">Savings Calc</button>
+                <button onclick="showFinanceTab('property')" id="tab-property" class="px-4 py-2 rounded-md text-sm font-medium hover:bg-white/50 dark:hover:bg-slate-700/50 transition">Property Goal</button>
+            </div>
+
+            <!-- Budget Tab -->
+            <div id="finance-budget" class="finance-tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 glass-panel rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Transaction History</h3>
+                        <div class="mb-4 flex gap-2">
+                            <input type="text" id="trans-desc" placeholder="Description" class="flex-1 px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800">
+                            <input type="number" id="trans-amount" placeholder="Amount" class="w-32 px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800">
+                            <select id="trans-type" class="px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800">
+                                <option value="income">Income</option>
+                                <option value="expense">Expense</option>
+                            </select>
+                            <button onclick="addTransaction()" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">Add</button>
+                        </div>
+                        <div id="transactions-list" class="space-y-2 max-h-96 overflow-y-auto">
+                            <!-- Transactions here -->
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Summary</h3>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-green-50 dark:bg-green-900/30 rounded-lg">
+                                <p class="text-sm text-green-600 dark:text-green-400">Total Income</p>
+                                <p class="text-2xl font-bold text-green-700 dark:text-green-300" id="total-income">$0</p>
+                            </div>
+                            <div class="p-4 bg-red-50 dark:bg-red-900/30 rounded-lg">
+                                <p class="text-sm text-red-600 dark:text-red-400">Total Expenses</p>
+                                <p class="text-2xl font-bold text-red-700 dark:text-red-300" id="total-expense">$0</p>
+                            </div>
+                            <div class="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
+                                <p class="text-sm text-blue-600 dark:text-blue-400">Balance</p>
+                                <p class="text-2xl font-bold text-blue-700 dark:text-blue-300" id="total-balance">$0</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Savings Calculator Tab -->
+            <div id="finance-savings" class="finance-tab-content hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass-panel rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Compound Interest Calculator</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Initial Amount ($)</label>
+                                <input type="number" id="calc-initial" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" value="1000">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Monthly Contribution ($)</label>
+                                <input type="number" id="calc-monthly" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" value="200">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Interest Rate (%)</label>
+                                <input type="number" id="calc-rate" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" value="5" step="0.1">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Years</label>
+                                <input type="number" id="calc-years" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" value="10">
+                            </div>
+                            <button onclick="calculateSavings()" class="w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700">Calculate</button>
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-xl p-6">
+                        <h3 class="text-lg font-semibold mb-4">Results</h3>
+                        <div class="text-center py-8">
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">Future Value</p>
+                            <p class="text-4xl font-bold text-indigo-600 dark:text-indigo-400" id="calc-result">$0</p>
+                            <div class="mt-6 space-y-2 text-sm">
+                                <p>Total Contributed: <span id="calc-contributed" class="font-semibold">$0</span></p>
+                                <p>Interest Earned: <span id="calc-interest" class="font-semibold text-green-600">$0</span></p>
+                            </div>
+                        </div>
+                        <canvas id="savings-chart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Property Goal Tab -->
+            <div id="finance-property" class="finance-tab-content hidden">
+                <div class="glass-panel rounded-xl p-6 max-w-4xl mx-auto">
+                    <h3 class="text-lg font-semibold mb-4">Property Savings Goal</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Target Amount ($)</label>
+                            <input type="number" id="property-target" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" onchange="updatePropertyGoal()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Current Savings ($)</label>
+                            <input type="number" id="property-current" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" onchange="updatePropertyGoal()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Monthly Saving ($)</label>
+                            <input type="number" id="property-monthly" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" onchange="updatePropertyGoal()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Target Date</label>
+                            <input type="date" id="property-date" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-800" onchange="updatePropertyGoal()">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="flex justify-between text-sm mb-2">
+                            <span>Progress</span>
+                            <span id="property-percent">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-4">
+                            <div id="property-progress" class="bg-indigo-600 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-lg">
+                        <p class="text-sm text-indigo-800 dark:text-indigo-200">
+                            <i data-lucide="info" class="w-4 h-4 inline mr-1"></i>
+                            <span id="property-message">Enter your details above to see your path to property ownership</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Goals Section -->
+        <section id="goals" class="section-content hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Goal Tracking</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Track your life goals and milestones</p>
+                </div>
+                <button onclick="openGoalModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    New Goal
+                </button>
+            </div>
+
+            <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Goals injected here -->
+            </div>
+        </section>
+
+        <!-- Ideas Section -->
+        <section id="ideas" class="section-content hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Idea Storage</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Capture your thoughts before they disappear</p>
+                </div>
+                <button onclick="openIdeaModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                    Capture Idea
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="ideas-grid">
+                <!-- Ideas injected here -->
+            </div>
+        </section>
+
+        <!-- Vault Section -->
+        <section id="vault" class="section-content hidden fade-in">
+            <div class="max-w-2xl mx-auto">
+                <div class="text-center mb-8">
+                    <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full mb-4">
+                        <i data-lucide="shield" class="w-8 h-8 text-red-600 dark:text-red-400"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold">Secret Vault</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Password protected secure storage</p>
+                </div>
+
+                <!-- Vault Login -->
+                <div id="vault-login" class="glass-panel rounded-xl p-8 shadow-lg">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-2">Enter Password</label>
+                        <input type="password" id="vault-password" class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-600 dark:bg-slate-800 focus:ring-2 focus:ring-red-500 outline-none" placeholder="••••••••">
+                    </div>
+                    <button onclick="unlockVault()" class="w-full bg-red-600 hover:bg-red-700 text-white py-3 rounded-lg font-medium transition flex items-center justify-center gap-2">
+                        <i data-lucide="unlock" class="w-5 h-5"></i>
+                        Unlock Vault
+                    </button>
+                    <p class="text-xs text-gray-500 mt-4 text-center">First time? Enter a new password to create your vault.</p>
+                </div>
+
+                <!-- Vault Content (Hidden by default) -->
+                <div id="vault-content" class="hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="lockVault()" class="text-red-600 dark:text-red-400 flex items-center gap-2 hover:underline">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                            Lock Vault
+                        </button>
+                        <button onclick="openVaultNoteModal()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Add Secret Note
+                        </button>
+                    </div>
+                    <div id="vault-notes" class="space-y-4">
+                        <!-- Vault notes here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modals -->
+    
+    <!-- Countdown Modal -->
+    <div id="countdown-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold mb-4">Add Countdown</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Title</label>
+                    <input type="text" id="cd-title" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Target Date</label>
+                    <input type="date" id="cd-date" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Color</label>
+                    <select id="cd-color" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                        <option value="indigo">Indigo</option>
+                        <option value="red">Red</option>
+                        <option value="green">Green</option>
+                        <option value="amber">Amber</option>
+                        <option value="purple">Purple</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="closeModal('countdown-modal')" class="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700">Cancel</button>
+                <button onclick="saveCountdown()" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Note Modal -->
+    <div id="note-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-6 w-full max-w-2xl">
+            <h3 class="text-lg font-bold mb-4" id="note-modal-title">New Note</h3>
+            <div class="space-y-4">
+                <input type="hidden" id="note-id">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Title</label>
+                    <input type="text" id="note-title" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Category</label>
+                    <select id="note-category" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                        <option value="personal">Personal</option>
+                        <option value="work">Work</option>
+                        <option value="ideas">Ideas</option>
+                        <option value="journal">Journal</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Content</label>
+                    <textarea id="note-content" rows="6" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="closeModal('note-modal')" class="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700">Cancel</button>
+                <button onclick="saveNote()" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Goal Modal -->
+    <div id="goal-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold mb-4">New Goal</h3>
+            <div class="space-y-4">
+                <input type="hidden" id="goal-id">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Goal Title</label>
+                    <input type="text" id="goal-title" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Category</label>
+                    <select id="goal-category" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                        <option value="financial">Financial</option>
+                        <option value="health">Health</option>
+                        <option value="career">Career</option>
+                        <option value="personal">Personal</option>
+                        <option value="education">Education</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Target Date</label>
+                    <input type="date" id="goal-date" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Description</label>
+                    <textarea id="goal-desc" rows="3" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="closeModal('goal-modal')" class="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700">Cancel</button>
+                <button onclick="saveGoal()" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Idea Modal -->
+    <div id="idea-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-6 w-full max-w-md">
+            <h3 class="text-lg font-bold mb-4">Capture Idea</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Idea Title</label>
+                    <input type="text" id="idea-title" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Category</label>
+                    <select id="idea-category" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                        <option value="creative">Creative</option>
+                        <option value="business">Business</option>
+                        <option value="project">Project</option>
+                        <option value="random">Random</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Description</label>
+                    <textarea id="idea-desc" rows="3" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700" placeholder="Quick notes about this idea..."></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="closeModal('idea-modal')" class="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700">Cancel</button>
+                <button onclick="saveIdea()" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vault Note Modal -->
+    <div id="vault-note-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-xl p-6 w-full max-w-2xl">
+            <h3 class="text-lg font-bold mb-4 text-red-600">Secret Note</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Title</label>
+                    <input type="text" id="vault-note-title" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Secret Content (Encrypted)</label>
+                    <textarea id="vault-note-content" rows="6" class="w-full px-3 py-2 rounded border border-gray-300 dark:border-slate-600 dark:bg-slate-700" placeholder="This will be encrypted..."></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="closeModal('vault-note-modal')" class="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-700">Cancel</button>
+                <button onclick="saveVaultNote()" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">Encrypt & Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
